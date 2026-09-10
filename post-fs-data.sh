@@ -71,50 +71,24 @@ AWK_EOF
 # packageSource|installOriginator|isOrphaned|installInitiatorUninstalled for
 # user apps. -v SKIP_SEEN=1 additionally suppresses names present in seen[].
 AWK_DB_SCAN=$(cat <<'AWK_EOF'
-      function attr_value(seg, attr, hit) {
-        if (match(seg, attr "=\"[^\"]*\"")) {
-          hit = substr(seg, RSTART, RLENGTH)
-          sub("^" attr "=\"", "", hit)
-          sub("\"$", "", hit)
-          return hit
-        }
-        return ""
-      }
-      function handle_package(seg,   name, codePath, issystem, installer, installerUid, installInitiator, packageSource, installOriginator, isOrphaned, installInitiatorUninstalled, uid_typed, source_typed, orphan_typed, uninstalled_typed) {
+      function handle_package(seg,   name, codePath, issystem, installer, installerUid, installInitiator, packageSource, installOriginator, isOrphaned, installInitiatorUninstalled) {
         name = ""; codePath = ""; issystem = ""; installer = ""; installerUid = ""
         installInitiator = ""; packageSource = ""; installOriginator = ""; isOrphaned = ""
         installInitiatorUninstalled = ""
-        uid_typed = ""; source_typed = ""; orphan_typed = ""; uninstalled_typed = ""
         if (match(seg, /name="[^"]*"/))       name = substr(seg, RSTART+6, RLENGTH-7)
         if (match(seg, /codePath="[^"]*"/))    codePath = substr(seg, RSTART+10, RLENGTH-11)
         if (match(seg, /system="[^"]*"/))      issystem = substr(seg, RSTART+8, RLENGTH-9)
         if (match(seg, /installer="[^"]*"/))   installer = substr(seg, RSTART+11, RLENGTH-12)
-        installerUid = attr_value(seg, "installerUid")
-        if (installerUid == "") {
-          installerUid = attr_value(seg, "installerUid-int")
-          if (installerUid != "") uid_typed = "int:"
-        }
-        installInitiator = attr_value(seg, "installInitiator")
-        packageSource = attr_value(seg, "packageSource")
-        if (packageSource == "") {
-          packageSource = attr_value(seg, "packageSource-int")
-          if (packageSource != "") source_typed = "int:"
-        }
-        installOriginator = attr_value(seg, "installOriginator")
-        isOrphaned = attr_value(seg, "isOrphaned")
-        if (isOrphaned == "") {
-          isOrphaned = attr_value(seg, "isOrphaned-bool")
-          if (isOrphaned != "") orphan_typed = "bool:"
-        }
-        installInitiatorUninstalled = attr_value(seg, "installInitiatorUninstalled")
-        if (installInitiatorUninstalled == "") {
-          installInitiatorUninstalled = attr_value(seg, "installInitiatorUninstalled-bool")
-          if (installInitiatorUninstalled != "") uninstalled_typed = "bool:"
-        }
-        if (installerUid != "") installerUid = uid_typed installerUid
-        if (packageSource != "") packageSource = source_typed packageSource
-        if (isOrphaned != "") isOrphaned = orphan_typed isOrphaned
-        if (installInitiatorUninstalled != "") installInitiatorUninstalled = uninstalled_typed installInitiatorUninstalled
+        if (match(seg, /installerUid="[^"]*"/)) installerUid = substr(seg, RSTART+14, RLENGTH-15)
+        else if (match(seg, /installerUid-int="[^"]*"/)) installerUid = substr(seg, RSTART+18, RLENGTH-19)
+        if (match(seg, /installInitiator="[^"]*"/)) installInitiator = substr(seg, RSTART+18, RLENGTH-19)
+        if (match(seg, /packageSource="[^"]*"/)) packageSource = substr(seg, RSTART+15, RLENGTH-16)
+        else if (match(seg, /packageSource-int="[^"]*"/)) packageSource = substr(seg, RSTART+19, RLENGTH-20)
+        if (match(seg, /installOriginator="[^"]*"/)) installOriginator = substr(seg, RSTART+19, RLENGTH-20)
+        if (match(seg, /isOrphaned="[^"]*"/))  isOrphaned = substr(seg, RSTART+12, RLENGTH-13)
+        else if (match(seg, /isOrphaned-bool="[^"]*"/)) isOrphaned = substr(seg, RSTART+17, RLENGTH-18)
+        if (match(seg, /installInitiatorUninstalled="[^"]*"/)) installInitiatorUninstalled = substr(seg, RSTART+29, RLENGTH-30)
+        else if (match(seg, /installInitiatorUninstalled-bool="[^"]*"/)) installInitiatorUninstalled = substr(seg, RSTART+33, RLENGTH-34)
         if (codePath ~ /\/data\/app\// && issystem != "true" && issystem != "1" && (!SKIP_SEEN || !(name in seen))) {
           print name "|" installer "|" installerUid "|" installInitiator "|" packageSource "|" installOriginator "|" isOrphaned "|" installInitiatorUninstalled
         }
