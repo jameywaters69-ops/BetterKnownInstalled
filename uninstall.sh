@@ -46,11 +46,31 @@ AWK_RESTORE_FN=$(cat <<'AWK_EOF'
           split(line, f, "|")
           db_installer[f[1]] = f[2]
           db_uid[f[1]] = f[3]
+          db_uid_variant[f[1]] = ""
+          if (db_uid[f[1]] ~ /^int:/) {
+            db_uid_variant[f[1]] = "-int"
+            db_uid[f[1]] = substr(db_uid[f[1]], 5)
+          }
           db_initiator[f[1]] = f[4]
           db_source[f[1]] = f[5]
+          db_source_variant[f[1]] = ""
+          if (db_source[f[1]] ~ /^int:/) {
+            db_source_variant[f[1]] = "-int"
+            db_source[f[1]] = substr(db_source[f[1]], 5)
+          }
           db_originator[f[1]] = f[6]
           db_orphaned[f[1]] = f[7]
+          db_orphaned_variant[f[1]] = ""
+          if (db_orphaned[f[1]] ~ /^bool:/) {
+            db_orphaned_variant[f[1]] = "-bool"
+            db_orphaned[f[1]] = substr(db_orphaned[f[1]], 6)
+          }
           db_uninstalled[f[1]] = f[8]
+          db_uninstalled_variant[f[1]] = ""
+          if (db_uninstalled[f[1]] ~ /^bool:/) {
+            db_uninstalled_variant[f[1]] = "-bool"
+            db_uninstalled[f[1]] = substr(db_uninstalled[f[1]], 6)
+          }
         }
         close(DB)
       }
@@ -73,12 +93,12 @@ AWK_RESTORE_FN=$(cat <<'AWK_EOF'
 
         inject = ""
         if (db_installer[name] != "")    inject = inject " installer=\"" db_installer[name] "\""
-        if (db_uid[name] != "")          inject = inject " installerUid=\"" db_uid[name] "\""
+        if (db_uid[name] != "")          inject = inject " installerUid" db_uid_variant[name] "=\"" db_uid[name] "\""
         if (db_initiator[name] != "")    inject = inject " installInitiator=\"" db_initiator[name] "\""
-        if (db_source[name] != "")       inject = inject " packageSource=\"" db_source[name] "\""
+        if (db_source[name] != "")       inject = inject " packageSource" db_source_variant[name] "=\"" db_source[name] "\""
         if (db_originator[name] != "")   inject = inject " installOriginator=\"" db_originator[name] "\""
-        if (db_orphaned[name] != "")     inject = inject " isOrphaned=\"" db_orphaned[name] "\""
-        if (db_uninstalled[name] != "")  inject = inject " installInitiatorUninstalled=\"" db_uninstalled[name] "\""
+        if (db_orphaned[name] != "")     inject = inject " isOrphaned" db_orphaned_variant[name] "=\"" db_orphaned[name] "\""
+        if (db_uninstalled[name] != "")  inject = inject " installInitiatorUninstalled" db_uninstalled_variant[name] "=\"" db_uninstalled[name] "\""
 
         if (inject != "") {
           p = index(seg, "<package ")
